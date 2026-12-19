@@ -28,6 +28,11 @@ export interface HomeAssistant {
     /** Number format of the user profile, e.g. "language" or "quote_decimal". */
     number_format?: string;
   };
+  /** Core configuration; challenges change days in its time zone. */
+  config?: {
+    /** IANA time zone of Home Assistant, e.g. "Europe/Zurich". */
+    time_zone?: string;
+  };
   callWS<T>(msg: { type: string; [key: string]: unknown }): Promise<T>;
   callService(
     domain: string,
@@ -93,6 +98,11 @@ export interface GroupInfo {
   /** Entry IDs of the member challenges. */
   members: string[];
   ranking: RankingMetric;
+  /**
+   * Entity key (e.g. "leader", "group_streak") to entity ID (since 0.4).
+   * The goal sensors only exist with a shared goal.
+   */
+  entities?: Record<string, string>;
 }
 
 /** One member in the result of `daily_challenge/ranking`. */

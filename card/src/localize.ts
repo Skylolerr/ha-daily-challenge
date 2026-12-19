@@ -94,6 +94,39 @@ export function formatDate(
   }
 }
 
+const TODAY_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+
+function todayFormatter(zone: string): Intl.DateTimeFormat {
+  let formatter = TODAY_FORMATTERS.get(zone);
+  if (!formatter) {
+    const options: Intl.DateTimeFormatOptions = {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    };
+    try {
+      formatter = new Intl.DateTimeFormat("en-CA", { ...options, timeZone: zone || undefined });
+    } catch {
+      // A zone the browser does not know: use the browser's own.
+      formatter = new Intl.DateTimeFormat("en-CA", options);
+    }
+    TODAY_FORMATTERS.set(zone, formatter);
+  }
+  return formatter;
+}
+
+/**
+ * Today's ISO date in Home Assistant's time zone, where the challenges change
+ * days. The browser's zone is only used when Home Assistant names none.
+ */
+export function haToday(hass: HomeAssistant | undefined, now: Date = new Date()): string {
+  const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
+  for (const part of todayFormatter(hass?.config?.time_zone ?? "").formatToParts(now)) {
+    parts[part.type] = part.value;
+  }
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
 /** The message of an error from Home Assistant (often a plain `{code, message}`). */
 export function errorMessage(err: unknown): string {
   if (typeof err === "object" && err !== null && "message" in err) {

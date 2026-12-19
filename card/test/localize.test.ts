@@ -149,4 +149,34 @@ describe("robustness", () => {
     expect(formatDate(hass, "2026-11-04", { dateStyle: "medium" })).toBe("04.11.2026");
     expect(formatDate(hass, "not-a-date", { dateStyle: "medium" })).toBe("not-a-date");
   });
+
+  it("takes today's date in Home Assistant's time zone", async () => {
+    const { haToday } = await import("../src/localize");
+    const zoned = (time_zone?: string) =>
+      ({ ...hass("en"), config: time_zone === undefined ? {} : { time_zone } }) as HomeAssistant;
+    // Late evening in UTC is already the next morning in New Zealand.
+    const now = new Date("2026-12-19T22:00:00Z");
+    expect(haToday(zoned("Pacific/Auckland"), now)).toBe("2026-12-20");
+    expect(haToday(zoned("UTC"), now)).toBe("2026-12-19");
+    expect(haToday(zoned("America/Los_Angeles"), now)).toBe("2026-12-19");
+    // Summer time: 00:30 in Zurich is still the evening before in UTC.
+    expect(haToday(zoned("Europe/Zurich"), new Date("2026-03-29T22:30:00Z"))).toBe(
+      "2026-03-30",
+    );
+  });
+
+  it("falls back to the browser's zone without a known zone in Home Assistant", async () => {
+    const { haToday } = await import("../src/localize");
+    const now = new Date("2026-12-19T22:00:00Z");
+    const browser = new Intl.DateTimeFormat("en-CA", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(now);
+    expect(haToday(undefined, now)).toBe(browser);
+    expect(haToday(hass("en"), now)).toBe(browser);
+    expect(haToday({ ...hass("en"), config: { time_zone: "" } }, now)).toBe(browser);
+    expect(haToday({ ...hass("en"), config: { time_zone: "Mars/Olympus" } }, now)).toBe(browser);
+    expect(haToday(hass("en"))).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
 });

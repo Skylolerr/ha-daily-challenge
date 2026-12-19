@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 
 import { avatarStyles, renderAvatar } from "./avatar";
 import { LEADERBOARD_EDITOR_TYPE } from "./leaderboard-editor";
-import { formatNumber, localize, type StringKey } from "./localize";
+import { formatNumber, haToday, localize, type StringKey } from "./localize";
 import {
   type ChallengeInfo,
   type ChallengeList,
@@ -86,6 +86,13 @@ export class DailyChallengeLeaderboardCard extends LitElement {
   private _members: ChallengeInfo[] = [];
   /** Entities whose changes matter; undefined until the list is loaded. */
   private _watched?: string[];
+  /**
+   * The group's leader sensor: its ranking attribute changes with the
+   * ranking and when members are added or removed.
+   */
+  private _leader?: string;
+  /** Member names of the leader sensor when the list was last asked for. */
+  private _membersSeen?: string;
   private _entitiesSeen: unknown = NOT_LOADED;
   private _listRetryAt = 0;
   private _listId = 0;
@@ -119,6 +126,8 @@ export class DailyChallengeLeaderboardCard extends LitElement {
       this._error = undefined;
       this._members = [];
       this._watched = undefined;
+      this._leader = undefined;
+      this._membersSeen = undefined;
       this._entitiesSeen = NOT_LOADED;
       this._listRetryAt = 0;
       this._rankingKey = undefined;
@@ -152,7 +161,8 @@ export class DailyChallengeLeaderboardCard extends LitElement {
 
   /**
    * Home Assistant replaces `hass` on every state change anywhere. Only
-   * changes of the members' entities, the registry, the locale or the user matter.
+   * changes of the members' entities, the group's leader, the registry, the
+   * locale or the user matter.
    */
   protected override shouldUpdate(changed: PropertyValues): boolean {
     if (changed.size !== 1 || !changed.has("hass") || this._watched === undefined) {
@@ -166,7 +176,7 @@ export class DailyChallengeLeaderboardCard extends LitElement {
       old.entities !== hass.entities ||
       old.locale !== hass.locale ||
       old.user !== hass.user ||
-      // A new day starts a new period.
+      // A new day starts a new period; a new ranking of the leader.
       this._rankingKey !== this._key()
     ) {
       return true;
@@ -175,15 +185,18 @@ export class DailyChallengeLeaderboardCard extends LitElement {
   }
 
   protected override willUpdate(_changed: PropertyValues): void {
-    // Look the group up again whenever the entity registry changes, e.g.
-    // after its members were edited.
+    // Look the group up again whenever the entity registry changes or the
+    // leader sensor lists other members, e.g. after its members were edited.
+    const members = this._memberNames();
     if (
       this.hass &&
       this._config &&
-      this.hass.entities !== this._entitiesSeen &&
+      (this.hass.entities !== this._entitiesSeen ||
+        (members !== undefined && members !== this._membersSeen)) &&
       Date.now() >= this._listRetryAt
     ) {
       this._entitiesSeen = this.hass.entities;
+      this._membersSeen = members ?? this._membersSeen;
       void this._loadList();
     }
     const key = this._key();
@@ -202,14 +215,26 @@ export class DailyChallengeLeaderboardCard extends LitElement {
   /** Everything the ranking depends on; a new key loads it again. */
   private _key(): string {
     const states = (this._watched ?? []).map((entityId) => this.hass?.states[entityId]?.state);
-    // The browser's date is only a hint for a new day; HA's zone may differ.
+    const leader = this._leader ? this.hass?.states[this._leader] : undefined;
     return JSON.stringify([
       this._config?.group,
       this._period,
       this._metric,
       states,
-      new Date().toDateString(),
+      leader?.attributes.ranking,
+      // A new day in Home Assistant's time zone starts a new period.
+      haToday(this.hass),
     ]);
+  }
+
+  /** The member names the leader sensor ranks; undefined while unknown. */
+  private _memberNames(): string | undefined {
+    const ranking = this._leader ? this.hass?.states[this._leader]?.attributes.ranking : undefined;
+    if (!Array.isArray(ranking)) {
+      return undefined;
+    }
+    const names = ranking.map((item) => String((item as { name?: unknown })?.name ?? ""));
+    return JSON.stringify(names.sort());
   }
 
   private async _loadList(): Promise<void> {
@@ -228,11 +253,16 @@ export class DailyChallengeLeaderboardCard extends LitElement {
       this._members = (info?.members ?? [])
         .map((entryId) => challenges.find((challenge) => challenge.entry_id === entryId))
         .filter((challenge): challenge is ChallengeInfo => challenge !== undefined);
-      this._watched = this._members.flatMap((challenge) =>
-        [challenge.entities.today, challenge.person].filter(
-          (entityId): entityId is string => Boolean(entityId),
-        ),
-      );
+      // Older backends name no entities of the group.
+      this._leader = info?.entities?.leader;
+      this._watched = [
+        ...this._members.flatMap((challenge) => [challenge.entities.today, challenge.person]),
+        this._leader,
+      ].filter((entityId): entityId is string => Boolean(entityId));
+      // Members that change from now on make the card ask again.
+      this._membersSeen ??= this._memberNames();
+      // Other members are another ranking, even if the group looks the same.
+      this.requestUpdate();
     } catch {
       if (id === this._listId) {
         // E.g. while Home Assistant starts: try again with a later update.
@@ -598,19 +628,22 @@ export class DailyChallengeLeaderboardCard extends LitElement {
         font-weight: 500;
         font-variant-numeric: tabular-nums;
       }
+      /* Themes can set the medal colours; light colours with dark text by
+         default, readable on light and dark cards. */
       .rank.medal-1,
       .rank.medal-2,
       .rank.medal-3 {
-        color: #000;
+        color: var(--daily-challenge-medal-text, #000);
       }
       .rank.medal-1 {
-        background: #f5c518;
+        background: var(--daily-challenge-medal-gold, var(--amber-color, #f5c518));
       }
       .rank.medal-2 {
-        background: #c0c4c8;
+        background: var(--daily-challenge-medal-silver, var(--light-grey-color, #c0c4c8));
       }
       .rank.medal-3 {
-        background: #d39a64;
+        /* Not HA's --brown-color (#795548): too dark for the dark text. */
+        background: var(--daily-challenge-medal-bronze, #d39a64);
       }
       .icon-avatar {
         background: var(--secondary-background-color);

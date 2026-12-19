@@ -57,6 +57,12 @@ def websocket_list(
     challenges = []
     groups = []
     for entry in hass.config_entries.async_entries(DOMAIN):
+        prefix = f"{entry.entry_id}_"
+        entities = {
+            reg_entry.unique_id.removeprefix(prefix): reg_entry.entity_id
+            for reg_entry in er.async_entries_for_config_entry(registry, entry.entry_id)
+            if reg_entry.unique_id.startswith(prefix)
+        }
         if is_group(entry):
             groups.append(
                 {
@@ -65,15 +71,11 @@ def websocket_list(
                     "icon": entry.options[CONF_ICON],
                     "members": list(entry.options.get(CONF_MEMBERS, [])),
                     "ranking": entry.options.get(CONF_RANKING, RankingMetric.PERCENT),
+                    # The card watches these, e.g. the leader for member changes.
+                    "entities": dict(sorted(entities.items())),
                 }
             )
             continue
-        prefix = f"{entry.entry_id}_"
-        entities = {
-            reg_entry.unique_id.removeprefix(prefix): reg_entry.entity_id
-            for reg_entry in er.async_entries_for_config_entry(registry, entry.entry_id)
-            if reg_entry.unique_id.startswith(prefix)
-        }
         challenges.append(
             {
                 "entry_id": entry.entry_id,

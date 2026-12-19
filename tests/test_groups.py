@@ -457,6 +457,15 @@ async def test_websocket_list_and_ranking(
             "icon": "mdi:podium",
             "members": ["anna", "tom"],
             "ranking": "percent",
+            "entities": {
+                "all_reached_today": (
+                    "binary_sensor.family_everyone_reached_today_s_goal"
+                ),
+                "group": "event.family_group",
+                "group_streak": "sensor.family_group_streak",
+                "last_week_winner": "sensor.family_last_week_s_winner",
+                "leader": "sensor.family_leader",
+            },
         }
     ]
 

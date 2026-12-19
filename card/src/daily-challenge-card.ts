@@ -6,7 +6,14 @@ import { addDays, buildHeatmap, cellOpacity, type HeatmapCell } from "./heatmap"
 // The overview and leaderboard cards ship in the same bundle.
 import "./leaderboard-card";
 import "./overview-card";
-import { errorMessage, formatDate, formatDelta, formatNumber, localize } from "./localize";
+import {
+  errorMessage,
+  formatDate,
+  formatDelta,
+  formatNumber,
+  haToday,
+  localize,
+} from "./localize";
 import type {
   ChallengeHistory,
   ChallengeInfo,
@@ -218,11 +225,10 @@ export class DailyChallengeCard extends LitElement {
     }
     this._todaySeen = todayState;
     // Every change of a day also changes the total, and a new day in Home
-    // Assistant raises the target to date: fetch the history again. (The
-    // browser's date is only a fallback; its zone may differ from HA's.)
+    // Assistant (in its time zone, not the browser's) raises the target to
+    // date and moves today in the heatmap: fetch the history again.
     const total = this._state("total");
-    const day = this._state("target_to_date") ?? new Date().toDateString();
-    const key = `${total}|${day}`;
+    const key = JSON.stringify([total, this._state("target_to_date"), haToday(this.hass)]);
     if (
       this._challenge &&
       total !== undefined &&

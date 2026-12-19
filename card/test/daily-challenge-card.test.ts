@@ -918,6 +918,44 @@ describe("history", () => {
     expect(calls(hass, "daily_challenge/history")).toBe(2);
   });
 
+  it("reloads the history on a new day in Home Assistant's time zone", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 23:30 in New Zealand, still the morning of the same day in Europe and UTC.
+    vi.setSystemTime(new Date("2026-12-19T10:30:00Z"));
+    const hass = makeHass();
+    hass.config = { time_zone: "Pacific/Auckland" };
+    const card = await createCard(hass);
+    expect(calls(hass, "daily_challenge/history")).toBe(1);
+
+    // 00:30 in New Zealand: a new day there, not in the browser.
+    vi.setSystemTime(new Date("2026-12-19T11:30:00Z"));
+    card.hass = { ...hass, states: makeStates({ current_streak: "4" }) };
+    await settle(card);
+    expect(calls(hass, "daily_challenge/history")).toBe(2);
+    card.hass = { ...hass, states: makeStates({ current_streak: "5" }) };
+    await settle(card);
+    expect(calls(hass, "daily_challenge/history")).toBe(2);
+  });
+
+  it("ignores a new day of the browser that is none in Home Assistant", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // Around midnight in the browser's zone (whatever it is) …
+    const evening = new Date(2026, 11, 19, 23, 30);
+    const night = new Date(2026, 11, 20, 0, 30);
+    // … but not in a zone far away from it.
+    const day = (zone: string, date: Date) =>
+      new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(date);
+    const zone = ["UTC", "Etc/GMT-12"].find((name) => day(name, evening) === day(name, night));
+    vi.setSystemTime(evening);
+    const hass = makeHass();
+    hass.config = { time_zone: zone };
+    const card = await createCard(hass);
+    vi.setSystemTime(night);
+    card.hass = { ...hass, states: makeStates({ today: "16" }) };
+    await settle(card);
+    expect(calls(hass, "daily_challenge/history")).toBe(1);
+  });
+
   it("keeps the last history when loading fails", async () => {
     const hass = makeHass();
     const card = await createCard(hass);

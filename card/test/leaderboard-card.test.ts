@@ -646,6 +646,173 @@ describe("leaderboard card", () => {
     });
   });
 
+  describe("group entities", () => {
+    const LEADER = "sensor.family_leader";
+
+    function leader(names: string[], amount = 0) {
+      return entity(LEADER, names[0] ?? "unknown", {
+        friendly_name: "Family Leader",
+        ranking: names.map((name, index) => ({
+          rank: index + 1,
+          name,
+          amount: amount - index,
+          target: 100,
+          percent: 0,
+          streak: 0,
+        })),
+      });
+    }
+
+    function setup() {
+      const group: GroupInfo = {
+        ...FAMILY,
+        members: ["anna", "tom"],
+        entities: {
+          leader: LEADER,
+          group_streak: "sensor.family_group_streak",
+          all_reached_today: "binary_sensor.family_all_reached_today",
+          last_week_winner: "sensor.family_last_week_winner",
+          group: "event.family_group",
+        },
+      };
+      const hass = makeHass(ranking(), [group]);
+      hass.states[LEADER] = leader(["Anna", "Tom"], 20);
+      const lists = () =>
+        vi.mocked(hass.callWS).mock.calls.filter(([msg]) => msg.type === "daily_challenge/list")
+          .length;
+      return { group, hass, lists };
+    }
+
+    it("reloads the ranking when the leader ranks anew", async () => {
+      const { hass, lists } = setup();
+      const card = await createCard(hass);
+      expect(rankingCalls(hass)).toHaveLength(1);
+      await change(card, { [LEADER]: leader(["Anna", "Tom"], 30) });
+      expect(rankingCalls(hass)).toHaveLength(2);
+      // The same members: no need to look the group up again.
+      expect(lists()).toBe(1);
+    });
+
+    it("looks the members up again when the leader lists other members", async () => {
+      const { group, hass, lists } = setup();
+      const card = await createCard(hass);
+      // Not a member yet: its changes do not matter.
+      await change(card, { "number.solo_today": entity("number.solo_today", "6") });
+      expect(rankingCalls(hass)).toHaveLength(1);
+
+      group.members = ["anna", "tom", "solo"];
+      await change(card, { [LEADER]: leader(["Anna", "Push-ups", "Tom"], 20) });
+      expect(lists()).toBe(2);
+      // For the new ranking of the leader, then for the new members.
+      expect(rankingCalls(hass)).toHaveLength(3);
+      // Now a member: its changes load the ranking again.
+      await change(card, { "number.solo_today": entity("number.solo_today", "7") });
+      expect(rankingCalls(hass)).toHaveLength(4);
+
+      // A removed member is no longer watched.
+      group.members = ["anna", "solo"];
+      await change(card, { [LEADER]: leader(["Anna", "Push-ups"], 20) });
+      expect(lists()).toBe(3);
+      const after = rankingCalls(hass).length;
+      await change(card, { "number.tom_today": entity("number.tom_today", "12") });
+      expect(rankingCalls(hass)).toHaveLength(after);
+    });
+
+    it("waits for the leader while it is unavailable", async () => {
+      const { hass, lists } = setup();
+      const card = await createCard(hass);
+      await change(card, {
+        [LEADER]: entity(LEADER, "unavailable", { friendly_name: "Family Leader" }),
+      });
+      expect(lists()).toBe(1);
+      // Back with the same members after a reload of the group.
+      await change(card, { [LEADER]: leader(["Anna", "Tom"], 20) });
+      expect(lists()).toBe(1);
+      await change(card, { [LEADER]: leader(["Anna"], 20) });
+      expect(lists()).toBe(2);
+    });
+
+    it("looks the members up once the leader shows up", async () => {
+      const { hass, lists } = setup();
+      delete hass.states[LEADER];
+      const card = await createCard(hass);
+      expect(lists()).toBe(1);
+      await change(card, { [LEADER]: leader(["Anna", "Tom"], 20) });
+      expect(lists()).toBe(2);
+      expect(rankingCalls(hass)).toHaveLength(2);
+    });
+
+    it("still skips changes of other entities", async () => {
+      const { hass, lists } = setup();
+      const card = await createCard(hass);
+      const renders = vi.spyOn(card as unknown as { render: () => unknown }, "render");
+      await change(card, {
+        "number.other_today": entity("number.other_today", "2"),
+        "sensor.family_group_streak": entity("sensor.family_group_streak", "3"),
+      });
+      expect(renders).not.toHaveBeenCalled();
+      // A new state object with the same ranking renders, but loads nothing.
+      await change(card, { [LEADER]: leader(["Anna", "Tom"], 20) });
+      expect(rankingCalls(hass)).toHaveLength(1);
+      expect(lists()).toBe(1);
+    });
+  });
+
+  it("starts a new period on a new day in Home Assistant's time zone", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 23:30 in New Zealand, still the morning of the same day in Europe and UTC.
+    vi.setSystemTime(new Date("2026-12-19T10:30:00Z"));
+    const hass = makeHass();
+    hass.config = { time_zone: "Pacific/Auckland" };
+    const card = await createCard(hass);
+    expect(rankingCalls(hass)).toHaveLength(1);
+    await change(card, { "sensor.power": entity("sensor.power", "1") });
+    expect(rankingCalls(hass)).toHaveLength(1);
+
+    // 00:30 in New Zealand: a new day there, not in the browser.
+    vi.setSystemTime(new Date("2026-12-19T11:30:00Z"));
+    await change(card, { "sensor.power": entity("sensor.power", "2") });
+    expect(rankingCalls(hass)).toHaveLength(2);
+    await change(card, { "sensor.power": entity("sensor.power", "3") });
+    expect(rankingCalls(hass)).toHaveLength(2);
+  });
+
+  it("ignores a new day of the browser that is none in Home Assistant", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // Around midnight in the browser's zone (whatever it is) …
+    const evening = new Date(2026, 11, 19, 23, 30);
+    const night = new Date(2026, 11, 20, 0, 30);
+    // … but not in a zone far away from it.
+    const day = (zone: string, date: Date) =>
+      new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(date);
+    const zone = ["UTC", "Etc/GMT-12"].find((name) => day(name, evening) === day(name, night));
+    vi.setSystemTime(evening);
+    const hass = makeHass();
+    hass.config = { time_zone: zone };
+    const card = await createCard(hass);
+    vi.setSystemTime(night);
+    await change(card, { "sensor.power": entity("sensor.power", "1") });
+    expect(rankingCalls(hass)).toHaveLength(1);
+  });
+
+  it("lets the theme set the medal colours", () => {
+    const styles = [DailyChallengeLeaderboardCard.styles]
+      .flat(Infinity)
+      .map((style) => (style as { cssText: string }).cssText)
+      .join("\n");
+    expect(styles).toContain(
+      "var(--daily-challenge-medal-gold, var(--amber-color, #f5c518))",
+    );
+    expect(styles).toContain(
+      "var(--daily-challenge-medal-silver, var(--light-grey-color, #c0c4c8))",
+    );
+    expect(styles).toContain("var(--daily-challenge-medal-bronze, #d39a64)");
+    expect(styles).toContain("color: var(--daily-challenge-medal-text, #000)");
+    // No fixed medal colour is left outside a fallback.
+    expect(styles).not.toMatch(/background: #(f5c518|c0c4c8|d39a64)/);
+    expect(styles).not.toMatch(/color: #000;/);
+  });
+
   it("guesses its size and offers grid options", () => {
     const card = document.createElement(LEADERBOARD_TYPE);
     card.setConfig({ type: "x", group: "family" });
