@@ -125,6 +125,8 @@ class SourceHealth:
             self.hass,
             DOMAIN,
             issue_id(kind, self.entry.entry_id),
+            # Linked to the challenge: removed together with it.
+            config_entry_id=self.entry.entry_id,
             is_fixable=True,
             is_persistent=False,
             severity=ir.IssueSeverity.WARNING,

@@ -20,6 +20,7 @@ from homeassistant.core import (
     EventStateChangedData,
     HassJob,
     HomeAssistant,
+    async_noop,
     callback,
 )
 from homeassistant.helpers import entity_registry as er
@@ -62,11 +63,6 @@ NOT_EVENT_DATA = {"event_type", "event_types", "friendly_name", "icon"}
 TRIGGER_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA.extend(
     {vol.Required(CONF_TYPE): vol.In(TRIGGER_TYPES)}
 )
-
-
-@callback
-def _detach() -> None:
-    """Nothing to detach (`async_noop` only exists from Home Assistant 2026.11)."""
 
 
 def _entity(hass: HomeAssistant, device_id: str, key: str) -> er.RegistryEntry | None:
@@ -178,7 +174,7 @@ async def async_attach_trigger(
         )
 
     watched: str | None = None
-    unsub_state: CALLBACK_TYPE = _detach
+    unsub_state: CALLBACK_TYPE = async_noop
 
     @callback
     def _watch() -> None:
@@ -189,7 +185,7 @@ async def async_attach_trigger(
         if entity_id == watched:
             return
         unsub_state()
-        unsub_state = _detach
+        unsub_state = async_noop
         watched = entity_id
         if entity_id is not None:
             unsub_state = async_track_state_change_event(

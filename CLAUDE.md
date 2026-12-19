@@ -11,7 +11,7 @@ maintainer instead of deviating.
 
 - Domain: `daily_challenge` – integration code lives in `custom_components/daily_challenge/`
 - Repo: `Skylolerr/ha-daily-challenge`, license MIT (Copyright Skylolerr)
-- Minimum Home Assistant version: **2026.10.0** (`hacs.json`), Python as required by that HA release
+- Minimum Home Assistant version: **2026.12.0** (`hacs.json`), Python as required by that HA release
 - `integration_type: service`, one config entry and one device per challenge
 - Source of truth: one `helpers.storage.Store` per challenge (`.storage/daily_challenge.<entry_id>`)
 - All business logic lives in `calculations.py` as pure functions (no HA imports needed to test it)
@@ -25,12 +25,10 @@ maintainer instead of deviating.
 - **Tests are mandatory.** Every feature or bug fix comes with tests
   (`freezegun` and Home Assistant's test package). Target ≥ 90 % coverage of the
   Python modules. Test calculation changes first.
-- **Test package:** Home Assistant's own `pytest-homeassistant` for HA 2026.11 and
-  newer (CI job `latest`), `pytest-homeassistant-custom-component` only for the
-  minimum version 2026.10, which has no `pytest-homeassistant` (`requirements_test.txt`,
-  CI job `minimum`). Never install both together. Tests import the helpers from
-  `tests/common.py`, which picks the installed package. When the minimum version is
-  raised to 2026.11 or newer, drop the old package.
+- **Test package:** Home Assistant's own `pytest-homeassistant`, pinned to the
+  minimum version in `requirements_test.txt` (CI job `minimum`) and upgraded to the
+  latest release in CI job `latest`. Tests import the helpers from `tests/common.py`.
+  Raise the pin together with the minimum in `hacs.json`.
 - **Store changes only with a migration.** Any change to the store format bumps
   `STORAGE_VERSION`/minor version and adds a migration. User data must never be lost.
 - **Card bundle is committed.** `custom_components/daily_challenge/frontend/daily-challenge-card.js`

@@ -53,6 +53,8 @@ async def test_missing_source(hass: HomeAssistant) -> None:
     issue = ir.async_get(hass).async_get_issue(DOMAIN, MISSING)
     assert issue.translation_placeholders == {"name": "Push-ups", "entity_id": SOURCE}
     assert issue.is_fixable
+    # Linked to the challenge, so Home Assistant removes it with the entry.
+    assert issue.config_entry_id == "push_ups"
 
     hass.states.async_set(SOURCE, "5")
     await hass.async_block_till_done()

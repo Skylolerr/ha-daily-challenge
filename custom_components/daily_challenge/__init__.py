@@ -20,7 +20,6 @@ from .frontend import (
 )
 from .groups import GroupConfigEntry, GroupCoordinator, is_group
 from .services import async_setup_services
-from .source_health import async_delete_issues
 from .websocket import async_setup_websocket
 
 PLATFORMS: list[Platform] = [
@@ -141,10 +140,12 @@ def _remove_from_groups(hass: HomeAssistant, entry_id: str) -> None:
 async def _async_remove_store(
     hass: HomeAssistant, entry: DailyChallengeConfigEntry
 ) -> None:
-    """Delete the store file and the repair issues of a challenge."""
+    """Delete the store file of a challenge.
+
+    Its repair issues are linked to the entry and go with it.
+    """
     # Use the loaded store if there is one, so a pending delayed save is
     # cancelled and cannot write the file again after it was deleted.
     coordinator: ChallengeCoordinator | None = getattr(entry, "runtime_data", None)
     store = coordinator.store if coordinator else ChallengeStore(hass, entry.entry_id)
     await store.async_remove()
-    async_delete_issues(hass, entry.entry_id)
