@@ -11,6 +11,21 @@ and Home Assistant show when they offer the update.
 
 ## [Unreleased]
 
+### 🔄 Changed
+
+- **Breaking:** Daily Challenge now requires Home Assistant **2026.12** or newer.
+- Repairs for a missing or silent source are linked to their challenge, so Home
+  Assistant removes them together with it.
+- The `daily_challenge/list` WebSocket command also returns the entity IDs of each group.
+
+### 🐛 Fixed
+
+- The leaderboard card notices when the members of a group change.
+- The medal colours of the leaderboard follow the theme (and can be set with
+  `--daily-challenge-medal-gold`, `-silver`, `-bronze` and `-text`).
+- The cards start a new day at midnight in Home Assistant's time zone instead of the
+  browser's.
+
 ## [0.3.0] - 2026-11-16
 
 > **Highlight:** challenge your family – a leaderboard with a shared goal, a group

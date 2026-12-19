@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://hacs.xyz"><img alt="In the HACS default store" src="https://img.shields.io/badge/HACS-default-41BDF5?logo=homeassistantcommunitystore&logoColor=white"></a>
   <a href="https://github.com/Skylolerr/ha-daily-challenge/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Skylolerr/ha-daily-challenge?sort=semver&color=0c63b8"></a>
-  <img alt="Home Assistant 2026.10 or newer" src="https://img.shields.io/badge/Home%20Assistant-2026.10%2B-18BCF2?logo=homeassistant&logoColor=white">
+  <img alt="Home Assistant 2026.12 or newer" src="https://img.shields.io/badge/Home%20Assistant-2026.12%2B-18BCF2?logo=homeassistant&logoColor=white">
   <a href="https://github.com/Skylolerr/ha-daily-challenge/actions/workflows/validate.yml"><img alt="Validate" src="https://github.com/Skylolerr/ha-daily-challenge/actions/workflows/validate.yml/badge.svg"></a>
   <a href="https://github.com/Skylolerr/ha-daily-challenge/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/Skylolerr/ha-daily-challenge/actions/workflows/tests.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Skylolerr/ha-daily-challenge?color=555"></a>
@@ -105,7 +105,7 @@ as your step counter count for you.
    Each challenge is its own entry; add the integration again for another one.
 3. **Add the card:** *Edit dashboard* → *Add card* → **Daily Challenge**.
 
-Requires Home Assistant **2026.10.0** or newer.
+Requires Home Assistant **2026.12.0** or newer.
 
 <details>
 <summary>Manual installation</summary>
@@ -231,6 +231,9 @@ ranking: percent                # optional: percent, amount or streak
 show_goal: true                 # shared goal and group streak
 title: Family                   # optional
 ```
+
+A theme can set the medal colours with `--daily-challenge-medal-gold`, `-silver`,
+`-bronze` and `-text`.
 
 ## Entities
 

@@ -6,7 +6,7 @@ Home-Assistant-Custom-Integration (HACS / HA Marketplace) zum Tracken von tägli
 - **Domain:** `daily_challenge`
 - **Repo:** `Skylolerr/ha-daily-challenge` (privat während Phase 1–2, öffentlich ab dem ersten Beta-Release v0.1.0)
 - **Lizenz:** MIT, Copyright Skylolerr
-- **Mindestversion:** Home Assistant 2026.10.0 (vom Maintainer am 2026-10-23 von 2026.11.0 gesenkt, damit v0.1.0 nicht auf 2026.11 warten muss)
+- **Mindestversion:** Home Assistant 2026.12.0 (angehoben am 2026-12-19 für mit dem Config Entry verknüpfte Reparatur-Hinweise, §20; vorher 2026.10.0)
 - **Sprachen:** EN (Basis), DE, FR, IT
 - **Code, Kommentare, README, Commit-Messages:** Englisch
 
@@ -106,7 +106,7 @@ Das Card-Bundle wird **committet**, weil HACS/Marketplace keinen Build-Schritt a
 ```json
 {
   "name": "Daily Challenge",
-  "homeassistant": "2026.10.0",
+  "homeassistant": "2026.12.0",
   "render_readme": true
 }
 ```
@@ -468,11 +468,9 @@ Standardmässig wird eine Phase als Ganzes umgesetzt. Die Unterschritte sind nur
 
 - Rückwirkend korrekte Long-Term-Statistics via `async_add_external_statistics` (mit `mean_type` und `unit_class`)
 - «Höchstens»-Challenges (z. B. max. 1 Kaffee)
-- Steigendes Tagesziel (z. B. +1 pro Woche)
 - Tagesgrenze nach Mitternacht (z. B. Tag endet um 03:00)
 - Import vergangener Daten (CSV / aus HA-Statistik)
 - Calendar-Entity
-- Challenge einer HA-Person zuordnen (Mehrbenutzer)
 - Personal Bests / Podium, Habit-Score
 
 ---
@@ -605,3 +603,15 @@ Vom Maintainer am 2026-11-16 beauftragt. Die Entscheide unten sind fix. In welch
 - Blueprint `blueprints/automation/daily_challenge/lead_change.yaml`: Nachricht «Anna hat Tom überholt».
 - Gruppen werden von `add`, `set`, `get_history`, `set_day`, Assist und der Challenge-Card nicht angenommen (übersetzter Fehler `is_group`). `get_status` liefert für eine Gruppe die Rangliste der Woche.
 - Übersetzungen aller neuen Texte EN, DE, FR, IT.
+
+---
+
+## 20. Pflege und kleine Verbesserungen (beauftragt 2026-12-19, Release offen)
+
+Vom Maintainer am 2026-12-19 beauftragt («ok du kannst damit beginnen»).
+
+- **Mindestversion Home Assistant 2026.12.0** (vorher 2026.10.0). Getestet wird nur noch mit `pytest-homeassistant` (gepinnt auf die Mindestversion, CI-Job `latest` mit der neuesten Version); `pytest-homeassistant-custom-component` fällt weg. Blueprints verlangen ebenfalls 2026.12.0.
+- **Reparatur-Hinweise mit dem Config Entry verknüpft** (`config_entry_id`, ab HA 2026.12): Home Assistant löscht sie zusammen mit der Challenge. Das Löschen von Hand beim Entfernen entfällt; beim Ausschalten des automatischen Zählens werden sie weiterhin entfernt.
+- **Ranglisten-Card:** lädt neu, wenn sich die Mitglieder einer Gruppe ändern (sie beobachtet den Sensor `leader`; `daily_challenge/list` liefert dafür pro Gruppe `entities`). Die Medaillenfarben kommen aus Theme-Variablen (`--daily-challenge-medal-gold`/`-silver`/`-bronze`/`-text`, Fallback für Gold und Silber auf die HA-Farbpalette; Bronze behält wegen des Kontrasts den bisherigen Farbton).
+- **Tageswechsel in den Cards nach der Zeitzone von Home Assistant** (`hass.config.time_zone`), nicht nach der Browser-Uhr.
+- **Aufräumen:** erledigte Punkte aus «Später» gestrichen, gemergte Feature-Branches gelöscht, Ankündigungsentwürfe (`announcements/`) auf den Stand von v0.3 gebracht.
