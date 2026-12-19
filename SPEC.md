@@ -606,7 +606,7 @@ Vom Maintainer am 2026-11-16 beauftragt. Die Entscheide unten sind fix. In welch
 
 ---
 
-## 20. Pflege und kleine Verbesserungen (beauftragt 2026-12-19, Release offen)
+## 20. Pflege und kleine Verbesserungen (beauftragt 2026-12-19, veröffentlicht 2026-12-19 als v0.4.0)
 
 Vom Maintainer am 2026-12-19 beauftragt («ok du kannst damit beginnen»).
 

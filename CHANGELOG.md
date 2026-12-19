@@ -11,6 +11,11 @@ and Home Assistant show when they offer the update.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-19
+
+> **Highlight:** a tidier leaderboard and cards that follow Home Assistant's clock –
+> and Daily Challenge now builds on Home Assistant 2026.12.
+
 ### 🔄 Changed
 
 - **Breaking:** Daily Challenge now requires Home Assistant **2026.12** or newer.
@@ -25,6 +30,8 @@ and Home Assistant show when they offer the update.
   `--daily-challenge-medal-gold`, `-silver`, `-bronze` and `-text`).
 - The cards start a new day at midnight in Home Assistant's time zone instead of the
   browser's.
+
+*Tested with Home Assistant 2026.12.0 and 2026.12.2 · minimum 2026.12.0*
 
 ## [0.3.0] - 2026-11-16
 
@@ -184,7 +191,8 @@ and Home Assistant show when they offer the update.
 
 *Tested with Home Assistant 2026.10.2 · minimum 2026.10.0*
 
-[Unreleased]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.1.1...v0.1.2
