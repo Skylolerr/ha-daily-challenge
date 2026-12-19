@@ -2,5 +2,7 @@
 # the minimum in hacs.json. CI also tests the latest release by upgrading
 # pytest-homeassistant.
 pytest-homeassistant==2026.12.0
+# Coverage (pyproject addopts); pytest-homeassistant does not bring it.
+pytest-cov==7.1.0
 ruff==0.17.1
 mypy==2.4.0
