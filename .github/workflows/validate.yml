@@ -46,7 +46,7 @@ jobs:
       - name: mypy (Home Assistant minimum)
         run: mypy custom_components/daily_challenge
       - name: Upgrade to the latest Home Assistant
-        run: pip install --upgrade pytest-homeassistant
+        run: pip install --upgrade "pytest-homeassistant[bluetooth]"
       - name: mypy (Home Assistant latest)
         run: mypy custom_components/daily_challenge
 

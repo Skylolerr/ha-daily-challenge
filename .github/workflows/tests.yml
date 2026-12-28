@@ -30,7 +30,7 @@ jobs:
         run: pip install -r requirements_test.txt
       - name: Upgrade to the latest Home Assistant
         if: matrix.home-assistant == 'latest'
-        run: pip install --upgrade pytest-homeassistant
+        run: pip install --upgrade "pytest-homeassistant[bluetooth]"
       - name: Show Home Assistant version
         run: python -c "from homeassistant.const import __version__; print(__version__)"
       - name: Run tests with coverage
