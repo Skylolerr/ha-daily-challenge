@@ -1278,8 +1278,8 @@ export class DailyChallengeCard extends LitElement {
     }
     .value-area {
       position: relative;
-      width: 160px;
-      height: 160px;
+      width: min(160px, 100%);
+      aspect-ratio: 1;
       margin: 16px auto;
     }
     .ring {

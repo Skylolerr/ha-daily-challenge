@@ -675,8 +675,8 @@ const $=globalThis,k=e=>e,x=$.trustedTypes,S=x?x.createPolicy("lit-html",{create
     }
     .value-area {
       position: relative;
-      width: 160px;
-      height: 160px;
+      width: min(160px, 100%);
+      aspect-ratio: 1;
       margin: 16px auto;
     }
     .ring {
