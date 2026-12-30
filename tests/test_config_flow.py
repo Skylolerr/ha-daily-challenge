@@ -490,6 +490,27 @@ async def test_changed_rise_continues_from_todays_target(
     assert hass.states.get("sensor.push_ups_target_to_date").state == "75"
 
 
+async def test_options_flow_keeps_left_out_sections(hass: HomeAssistant) -> None:
+    """A caller of the API that leaves out the sections does not reset them."""
+    overrides = {
+        "source_mode": "counter",
+        "milestones": ["streak"],
+        "target_increase": 5,
+        "target_increase_every": "month",
+    }
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Push-ups", options=make_options(**overrides)
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], USER_INPUT
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert {key: entry.options[key] for key in overrides} == overrides
+
+
 async def test_unchanged_rule_writes_no_entry(
     hass: HomeAssistant,
     loaded_entry: MockConfigEntry,

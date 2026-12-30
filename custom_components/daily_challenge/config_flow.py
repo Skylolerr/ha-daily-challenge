@@ -169,8 +169,9 @@ def _schema(
                     mode=SelectSelectorMode.LIST,
                 )
             ),
-            # Sections default to {} so their fields fall back to the defaults.
-            vol.Required(SECTION_RISING, default={}): section(
+            # Sections have no default of their own: the frontend would take it as the
+            # value of the section and then miss the required fields in it.
+            vol.Optional(SECTION_RISING): section(
                 vol.Schema(
                     {
                         vol.Required(
@@ -213,7 +214,7 @@ def _schema(
                 ),
                 {"collapsed": not defaults.get(CONF_TARGET_INCREASE)},
             ),
-            vol.Required(SECTION_SOURCE, default={}): section(
+            vol.Optional(SECTION_SOURCE): section(
                 vol.Schema(
                     {
                         vol.Optional(
@@ -236,7 +237,7 @@ def _schema(
                 ),
                 {"collapsed": not (open_source or defaults.get(CONF_SOURCE_ENTITY))},
             ),
-            vol.Required(SECTION_MILESTONES, default={}): section(
+            vol.Optional(SECTION_MILESTONES): section(
                 vol.Schema(
                     {
                         vol.Required(
@@ -258,6 +259,19 @@ def _schema(
             ),
         }
     )
+
+
+def _with_sections(schema: vol.Schema, user_input: dict[str, Any]) -> dict[str, Any]:
+    """Fill in left out sections, so changing options never resets them.
+
+    The frontend always sends every section, other callers of the API may not.
+    """
+    sections = {
+        str(key): value({})
+        for key, value in schema.schema.items()
+        if isinstance(value, section)
+    }
+    return {**sections, **user_input}
 
 
 def _suggested(user_input: dict[str, Any]) -> dict[str, Any]:
@@ -417,7 +431,7 @@ def _group_schema(hass: HomeAssistant, defaults: dict[str, Any]) -> vol.Schema:
                     mode=SelectSelectorMode.LIST,
                 )
             ),
-            vol.Required(SECTION_GROUP_GOAL, default={}): section(
+            vol.Optional(SECTION_GROUP_GOAL): section(
                 vol.Schema(
                     {
                         vol.Optional(
@@ -611,8 +625,10 @@ class DailyChallengeOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Handle the options form."""
         entry = self.config_entry
+        defaults = {CONF_NAME: entry.title, **entry.options}
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _with_sections(_schema(self.hass, defaults), user_input)
             errors, options = _validate(self.hass, user_input, entry.entry_id)
             if not errors:
                 name = options.pop(CONF_NAME)
@@ -624,9 +640,7 @@ class DailyChallengeOptionsFlow(OptionsFlow):
                 return self.async_create_entry(data=options)
 
         schema = _schema(
-            self.hass,
-            {CONF_NAME: entry.title, **entry.options},
-            open_source=errors.get("base") == "source_is_challenge",
+            self.hass, defaults, open_source=errors.get("base") == "source_is_challenge"
         )
         if user_input is not None:
             schema = self.add_suggested_values_to_schema(schema, _suggested(user_input))
@@ -673,8 +687,10 @@ class GroupOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Handle the options form of a group."""
         entry = self.config_entry
+        schema = _group_schema(self.hass, {CONF_NAME: entry.title, **entry.options})
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _with_sections(schema, user_input)
             errors, options = _validate_group(self.hass, user_input, entry.entry_id)
             if not errors:
                 name = options.pop(CONF_NAME)
@@ -685,7 +701,6 @@ class GroupOptionsFlow(OptionsFlow):
                     entry, title=name, options=options
                 )
                 return self.async_create_entry(data=options)
-        schema = _group_schema(self.hass, {CONF_NAME: entry.title, **entry.options})
         if user_input is not None:
             schema = self.add_suggested_values_to_schema(schema, user_input)
         return self.async_show_form(step_id="group", data_schema=schema, errors=errors)
