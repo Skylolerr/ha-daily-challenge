@@ -11,6 +11,19 @@ and Home Assistant show when they offer the update.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-30
+
+> **Highlight:** adding challenges and groups and changing their settings works again.
+
+### 🐛 Fixed
+
+- Adding a challenge or group and changing its settings works again without opening the
+  collapsed sections. Since v0.2.0 Home Assistant refused the form with "Not all required
+  fields are filled in".
+- The ring of the challenge card no longer sticks out of the card in narrow columns.
+
+*Tested with Home Assistant 2026.12.0 and 2026.12.4 · minimum 2026.12.0*
+
 ## [0.4.0] - 2026-12-19
 
 > **Highlight:** a tidier leaderboard and cards that follow Home Assistant's clock –
@@ -191,7 +204,8 @@ and Home Assistant show when they offer the update.
 
 *Tested with Home Assistant 2026.10.2 · minimum 2026.10.0*
 
-[Unreleased]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Skylolerr/ha-daily-challenge/compare/v0.1.2...v0.2.0
